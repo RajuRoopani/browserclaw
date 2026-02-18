@@ -45,7 +45,21 @@ chrome.runtime.onMessage.addListener(
 
         const history = conversationHistory.get(conversationId) ?? []
         const updatedHistory = await runAgent(text, history, settings, conversationId, tabUrl)
-        conversationHistory.set(conversationId, updatedHistory)
+
+        // Strip base64 image data before storing — screenshots can be 1-5 MB each
+        // and accumulate across turns, causing OOM crashes.
+        const strippedHistory = updatedHistory.map(msg => ({
+          ...msg,
+          content: Array.isArray(msg.content)
+            ? msg.content.map(block => {
+                const b = block as Record<string, unknown>
+                return b.type === 'image'
+                  ? { type: 'text', text: '[screenshot — removed from history to save memory]' }
+                  : block
+              })
+            : msg.content,
+        }))
+        conversationHistory.set(conversationId, strippedHistory)
       })
 
       sendResponse({ received: true })

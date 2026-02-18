@@ -95,9 +95,15 @@ Available tools:
 
   try {
     let continueLoop = true
+    let iterations = 0
+    const MAX_ITERATIONS = 20
 
     while (continueLoop) {
       if (controller.signal.aborted) break
+      if (++iterations > MAX_ITERATIONS) {
+        sendToSidepanel({ type: 'agent_error', error: 'Agent stopped after 20 iterations to prevent a runaway loop.' })
+        break
+      }
 
       const llmMessages: ChatMessage[] = messages
 
