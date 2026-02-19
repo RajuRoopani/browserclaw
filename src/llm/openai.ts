@@ -5,8 +5,12 @@ import type { ToolDefinition } from '../types/tools'
 export class OpenAIProvider implements LLMProvider {
   private client: OpenAI
 
-  constructor(apiKey: string, private model: string) {
-    this.client = new OpenAI({ apiKey, dangerouslyAllowBrowser: true })
+  constructor(apiKey: string, private model: string, baseURL?: string) {
+    this.client = new OpenAI({
+      apiKey,
+      dangerouslyAllowBrowser: true,
+      ...(baseURL ? { baseURL } : {}),
+    })
   }
 
   async complete(
@@ -15,7 +19,7 @@ export class OpenAIProvider implements LLMProvider {
     onEvent: (event: StreamEvent) => void,
     signal?: AbortSignal
   ): Promise<LLMResponse> {
-    const openaiMessages = messages.map(this.convertMessage)
+    const openaiMessages = messages.flatMap(msg => this.convertMessage(msg))
 
     const stream = await this.client.chat.completions.create(
       {
@@ -78,11 +82,9 @@ export class OpenAIProvider implements LLMProvider {
     return { stopReason, toolCalls, textContent }
   }
 
-  private convertMessage(msg: ChatMessage): OpenAI.Chat.ChatCompletionMessageParam {
+  private convertMessage(msg: ChatMessage): OpenAI.Chat.ChatCompletionMessageParam[] {
     if (msg.role === 'user') {
       const content: OpenAI.Chat.ChatCompletionContentPart[] = []
-
-      // Collect tool results and text/images
       const toolResults: Array<{ tool_use_id: string; content: string; is_error?: boolean }> = []
 
       for (const part of msg.content) {
@@ -98,23 +100,20 @@ export class OpenAIProvider implements LLMProvider {
         }
       }
 
-      // If we have tool results, return them as tool messages separately
-      // OpenAI requires tool results as separate messages; we handle this by
-      // including them as text if mixed, or returning the first tool result format
+      // Each tool result must be its own separate `tool` role message
       if (toolResults.length > 0 && content.length === 0) {
-        // Pure tool result message — return as tool role
-        return {
-          role: 'tool',
-          tool_call_id: toolResults[0].tool_use_id,
-          content: toolResults[0].content,
-        } as OpenAI.Chat.ChatCompletionToolMessageParam
+        return toolResults.map(tr => ({
+          role: 'tool' as const,
+          tool_call_id: tr.tool_use_id,
+          content: tr.content,
+        }))
       }
 
       if (content.length === 1 && content[0].type === 'text') {
-        return { role: 'user', content: (content[0] as OpenAI.Chat.ChatCompletionContentPartText).text }
+        return [{ role: 'user', content: (content[0] as OpenAI.Chat.ChatCompletionContentPartText).text }]
       }
 
-      return { role: 'user', content }
+      return [{ role: 'user', content }]
     } else {
       // assistant
       const toolCalls: OpenAI.Chat.ChatCompletionMessageToolCall[] = []
@@ -135,11 +134,11 @@ export class OpenAIProvider implements LLMProvider {
         }
       }
 
-      return {
+      return [{
         role: 'assistant',
         content: text || null,
         tool_calls: toolCalls.length > 0 ? toolCalls : undefined,
-      }
+      }]
     }
   }
 }

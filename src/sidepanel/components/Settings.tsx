@@ -31,6 +31,7 @@ export default function Settings({ onClose }: Props) {
       ...s,
       provider,
       model: DEFAULT_MODELS[provider][0],
+      apiKey: provider === 'github' ? (githubToken || s.apiKey) : s.apiKey,
     }))
   }
 
@@ -65,7 +66,7 @@ export default function Settings({ onClose }: Props) {
             Provider
           </label>
           <div className="flex gap-2">
-            {(['anthropic', 'openai'] as ProviderName[]).map(p => (
+            {(['anthropic', 'openai', 'github'] as ProviderName[]).map(p => (
               <button
                 key={p}
                 onClick={() => handleProviderChange(p)}
@@ -75,7 +76,7 @@ export default function Settings({ onClose }: Props) {
                     : 'bg-slate-800 border-slate-600 text-slate-300 hover:border-slate-500'
                 }`}
               >
-                {p === 'anthropic' ? 'Anthropic' : 'OpenAI'}
+                {p === 'anthropic' ? 'Anthropic' : p === 'openai' ? 'OpenAI' : 'GitHub'}
               </button>
             ))}
           </div>
@@ -90,9 +91,14 @@ export default function Settings({ onClose }: Props) {
             type="password"
             value={settings.apiKey}
             onChange={e => setSettings(s => ({ ...s, apiKey: e.target.value }))}
-            placeholder={settings.provider === 'anthropic' ? 'sk-ant-...' : 'sk-...'}
+            placeholder={settings.provider === 'anthropic' ? 'sk-ant-...' : settings.provider === 'github' ? 'ghp_...' : 'sk-...'}
             className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-colors"
           />
+          {settings.provider === 'github' && (
+            <p className="text-xs text-slate-400 mt-1">
+              Uses your GitHub PAT — same token as the GitHub Integration section below.
+            </p>
+          )}
           <p className="text-xs text-slate-500 mt-1">
             Stored locally, never sent anywhere except your chosen LLM provider.
           </p>
@@ -116,7 +122,7 @@ export default function Settings({ onClose }: Props) {
 
         {/* Info box */}
         <div className="bg-slate-800/50 border border-slate-700 rounded-lg p-3 text-xs text-slate-400 space-y-1">
-          <p>🔒 Your API key is stored in <code className="text-slate-300">chrome.storage.local</code> and only sent to {settings.provider === 'anthropic' ? 'api.anthropic.com' : 'api.openai.com'}.</p>
+          <p>🔒 Your API key is stored in <code className="text-slate-300">chrome.storage.local</code> and only sent to {settings.provider === 'anthropic' ? 'api.anthropic.com' : settings.provider === 'github' ? 'models.inference.ai.azure.com' : 'api.openai.com'}.</p>
           <p>🦀 BrowserClaw never proxies your requests through any third-party server.</p>
         </div>
 

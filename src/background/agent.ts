@@ -1,5 +1,6 @@
 import { AnthropicProvider } from '../llm/anthropic'
 import { OpenAIProvider } from '../llm/openai'
+import { GithubProvider } from '../llm/github'
 import type { LLMProvider, ChatMessage } from '../llm/types'
 import type { LLMSettings } from '../llm/types'
 import { getToolDefinitions, executeTool } from './tools/registry'
@@ -9,15 +10,15 @@ import type { SidepanelEvent } from '../types/messages'
 import './tools/browser'
 import './tools/web'
 import './tools/github'
+import './tools/devtools'
 
 type StopCallback = () => void
 
 const abortControllers = new Map<string, AbortController>()
 
 function buildProvider(settings: LLMSettings): LLMProvider {
-  if (settings.provider === 'anthropic') {
-    return new AnthropicProvider(settings.apiKey, settings.model)
-  }
+  if (settings.provider === 'anthropic') return new AnthropicProvider(settings.apiKey, settings.model)
+  if (settings.provider === 'github') return new GithubProvider(settings.apiKey, settings.model)
   return new OpenAIProvider(settings.apiKey, settings.model)
 }
 
@@ -91,7 +92,9 @@ Available tools:
 - github_get_pr: Get PR details and changed files
 - github_create_pr: Create a new pull request
 - github_get_file: Read a file from a repo
-- github_search_code: Search code within a repo${githubContext ? `\n\n## Current GitHub Context\n${githubContext}\nUse github_* tools to interact with this repository.` : ''}`
+- github_search_code: Search code within a repo
+- get_console_errors: Capture console errors, warnings, and JS exceptions from the current tab (uses Chrome debugger)
+- get_network_log: Capture network requests and failures from the current tab; set reload=true to see every request from page load${githubContext ? `\n\n## Current GitHub Context\n${githubContext}\nUse github_* tools to interact with this repository.` : ''}`
 
   try {
     let continueLoop = true

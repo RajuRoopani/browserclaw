@@ -31,7 +31,7 @@ export interface LLMProvider {
   ): Promise<LLMResponse>
 }
 
-export type ProviderName = 'anthropic' | 'openai'
+export type ProviderName = 'anthropic' | 'openai' | 'github'
 
 export interface LLMSettings {
   provider: ProviderName
@@ -42,4 +42,5 @@ export interface LLMSettings {
 export const DEFAULT_MODELS: Record<ProviderName, string[]> = {
   anthropic: ['claude-opus-4-6', 'claude-sonnet-4-6', 'claude-haiku-4-5-20251001'],
   openai: ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo'],
+  github: ['gpt-4o', 'gpt-4o-mini', 'Meta-Llama-3.1-405B-Instruct', 'Meta-Llama-3.1-70B-Instruct', 'Mistral-large-2407'],
 }
